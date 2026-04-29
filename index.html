@@ -1,0 +1,1577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Sarthak Singh — Bioengineering Researcher</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Inter:wght@300;400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  
+  :root {
+    --bg: #080d14;
+    --surface: #0d1117;
+    --surface2: #161b22;
+    --surface3: #1c2330;
+    --border: rgba(48, 68, 100, 0.5);
+    --blue: #58a6ff;
+    --blue-dim: rgba(88, 166, 255, 0.15);
+    --blue-glow: rgba(88, 166, 255, 0.08);
+    --text: #e6edf3;
+    --text-muted: #7d8590;
+    --text-dim: #4d5562;
+    --font-head: 'Space Grotesk', sans-serif;
+    --font-body: 'Inter', sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+  }
+
+  html { scroll-behavior: smooth; }
+  
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    line-height: 1.6;
+    overflow-x: hidden;
+  }
+
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--surface3); border-radius: 3px; }
+
+  /* Canvas for particle bg */
+  #hero-canvas {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.85;
+  }
+  #root {
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Animations */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+  }
+  @keyframes pulse-ring {
+    0%   { transform: scale(1); opacity: 0.6; }
+    100% { transform: scale(1.4); opacity: 0; }
+  }
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0; }
+  }
+  @keyframes scanline {
+    from { transform: translateY(-100%); }
+    to   { transform: translateY(100vh); }
+  }
+
+  .reveal {
+    opacity: 0;
+    transform: translateY(32px);
+    transition: opacity 0.7s ease, transform 0.7s ease;
+  }
+  .reveal.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* Nav */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 48px;
+    border-bottom: 1px solid transparent;
+    transition: background 0.3s, border-color 0.3s, backdrop-filter 0.3s;
+  }
+  nav.scrolled {
+    background: rgba(8, 13, 20, 0.85);
+    backdrop-filter: blur(12px);
+    border-color: var(--border);
+  }
+  .nav-logo {
+    font-family: var(--font-head);
+    font-weight: 600;
+    font-size: 15px;
+    color: var(--text);
+    text-decoration: none;
+    letter-spacing: 0.02em;
+  }
+  .nav-logo span { color: var(--blue); }
+  .nav-links {
+    display: flex;
+    gap: 32px;
+    list-style: none;
+  }
+  .nav-links a {
+    font-size: 13px;
+    font-family: var(--font-mono);
+    color: var(--text-muted);
+    text-decoration: none;
+    transition: color 0.2s;
+    letter-spacing: 0.04em;
+  }
+  .nav-links a:hover, .nav-links a.active { color: var(--blue); }
+
+  /* Hero */
+  #hero {
+    position: relative;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    padding: 0 10%;
+    overflow: hidden;
+  }
+  .hero-grid-lines {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(88,166,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(88,166,255,0.03) 1px, transparent 1px);
+    background-size: 60px 60px;
+    mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, black 40%, transparent 100%);
+  }
+  .hero-glow {
+    position: absolute;
+    width: 600px;
+    height: 600px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(88,166,255,0.06) 0%, transparent 70%);
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+  }
+  .hero-content {
+    position: relative;
+    z-index: 2;
+    max-width: 760px;
+  }
+  .hero-label {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--blue);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-bottom: 20px;
+    animation: fadeIn 0.8s ease both;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .hero-label::before {
+    content: '';
+    display: block;
+    width: 32px;
+    height: 1px;
+    background: var(--blue);
+  }
+  .hero-name {
+    font-family: var(--font-head);
+    font-size: clamp(48px, 7vw, 88px);
+    font-weight: 700;
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+    animation: fadeUp 0.9s ease 0.15s both;
+    color: var(--text);
+  }
+  .hero-name .accent { color: var(--blue); }
+  .hero-title {
+    font-family: var(--font-head);
+    font-size: clamp(18px, 2.5vw, 26px);
+    font-weight: 300;
+    color: var(--text-muted);
+    margin-top: 16px;
+    animation: fadeUp 0.9s ease 0.3s both;
+  }
+  .hero-desc {
+    max-width: 540px;
+    font-size: 15px;
+    line-height: 1.8;
+    color: var(--text-muted);
+    margin-top: 24px;
+    animation: fadeUp 0.9s ease 0.45s both;
+  }
+  .hero-cta {
+    display: flex;
+    gap: 16px;
+    margin-top: 40px;
+    animation: fadeUp 0.9s ease 0.6s both;
+  }
+  .btn-primary {
+    padding: 12px 28px;
+    background: var(--blue);
+    color: #080d14;
+    border: none;
+    border-radius: 6px;
+    font-family: var(--font-head);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background 0.2s, transform 0.2s, box-shadow 0.2s;
+    letter-spacing: 0.02em;
+  }
+  .btn-primary:hover {
+    background: #79c0ff;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 32px rgba(88,166,255,0.3);
+  }
+  .btn-secondary {
+    padding: 12px 28px;
+    background: transparent;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-family: var(--font-head);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    text-decoration: none;
+    transition: border-color 0.2s, color 0.2s, transform 0.2s;
+  }
+  .btn-secondary:hover {
+    border-color: var(--blue);
+    color: var(--blue);
+    transform: translateY(-2px);
+  }
+  .hero-stats {
+    display: flex;
+    gap: 48px;
+    margin-top: 64px;
+    animation: fadeUp 0.9s ease 0.75s both;
+  }
+  .stat-item {}
+  .stat-num {
+    font-family: var(--font-head);
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--blue);
+  }
+  .stat-label {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 4px;
+    font-family: var(--font-mono);
+    letter-spacing: 0.06em;
+  }
+
+  /* Sections */
+  section {
+    padding: 96px 10%;
+  }
+  .section-header {
+    margin-bottom: 56px;
+  }
+  .section-tag {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--blue);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  .section-title {
+    font-family: var(--font-head);
+    font-size: clamp(28px, 4vw, 44px);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+  }
+  .section-title .dim { color: var(--text-dim); }
+
+  /* Experience */
+  #experience { background: var(--surface); }
+  .exp-timeline {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    position: relative;
+    padding-left: 32px;
+  }
+  .exp-timeline::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 8px;
+    bottom: 8px;
+    width: 1px;
+    background: linear-gradient(to bottom, var(--blue), transparent);
+  }
+  .exp-item {
+    position: relative;
+    padding: 32px 0 32px 40px;
+    border-bottom: 1px solid var(--border);
+  }
+  .exp-item:last-child { border-bottom: none; }
+  .exp-dot {
+    position: absolute;
+    left: -40px;
+    top: 38px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--blue);
+    box-shadow: 0 0 0 3px rgba(88,166,255,0.15);
+  }
+  .exp-dot.active {
+    animation: none;
+  }
+  .exp-dot.active::after {
+    content: '';
+    position: absolute;
+    inset: -5px;
+    border-radius: 50%;
+    border: 1px solid var(--blue);
+    animation: pulse-ring 1.5s ease-out infinite;
+  }
+  .exp-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 24px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+  }
+  .exp-org {
+    font-family: var(--font-head);
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .exp-role {
+    font-size: 13px;
+    color: var(--blue);
+    font-family: var(--font-mono);
+    margin-top: 4px;
+  }
+  .exp-date {
+    font-size: 12px;
+    font-family: var(--font-mono);
+    color: var(--text-muted);
+    white-space: nowrap;
+    background: var(--blue-dim);
+    padding: 4px 12px;
+    border-radius: 20px;
+    border: 1px solid rgba(88,166,255,0.2);
+  }
+  .exp-location {
+    font-size: 12px;
+    color: var(--text-dim);
+    font-family: var(--font-mono);
+    margin-top: 4px;
+  }
+  .exp-bullets {
+    margin-top: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .exp-bullet {
+    font-size: 14px;
+    color: var(--text-muted);
+    line-height: 1.7;
+    display: flex;
+    gap: 10px;
+  }
+  .exp-bullet::before {
+    content: '▹';
+    color: var(--blue);
+    flex-shrink: 0;
+    margin-top: 2px;
+    font-size: 12px;
+  }
+
+  /* Projects */
+  #projects { background: var(--bg); }
+  .projects-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 24px;
+  }
+  .project-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 28px;
+    position: relative;
+    transition: border-color 0.3s, transform 0.3s, box-shadow 0.3s;
+    cursor: default;
+    overflow: hidden;
+  }
+  .project-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, var(--blue-glow), transparent 60%);
+    opacity: 0;
+    transition: opacity 0.3s;
+    border-radius: 12px;
+  }
+  .project-card:hover {
+    border-color: rgba(88,166,255,0.4);
+    transform: translateY(-4px);
+    box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+  }
+  .project-card:hover::before { opacity: 1; }
+  .project-card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 16px;
+  }
+  .project-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    background: var(--blue-dim);
+    border: 1px solid rgba(88,166,255,0.3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+  }
+  .patent-badge {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: #ffa657;
+    background: rgba(255,166,87,0.1);
+    border: 1px solid rgba(255,166,87,0.3);
+    padding: 3px 10px;
+    border-radius: 20px;
+    letter-spacing: 0.08em;
+  }
+  .project-title {
+    font-family: var(--font-head);
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text);
+    line-height: 1.3;
+    margin-bottom: 10px;
+  }
+  .project-lab {
+    font-size: 12px;
+    font-family: var(--font-mono);
+    color: var(--blue);
+    margin-bottom: 12px;
+  }
+  .project-desc {
+    font-size: 13.5px;
+    color: var(--text-muted);
+    line-height: 1.7;
+  }
+  .project-footer {
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .project-tag {
+    font-size: 11px;
+    font-family: var(--font-mono);
+    color: var(--text-dim);
+    background: var(--surface2);
+    padding: 3px 10px;
+    border-radius: 4px;
+    border: 1px solid var(--surface3);
+  }
+  .project-period {
+    font-size: 11px;
+    font-family: var(--font-mono);
+    color: var(--text-dim);
+    margin-left: auto;
+  }
+
+  /* Awards */
+  #awards { background: var(--surface); }
+  .awards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 20px;
+  }
+  .award-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 24px;
+    display: flex;
+    gap: 18px;
+    transition: border-color 0.3s, transform 0.3s;
+  }
+  .award-card:hover {
+    border-color: rgba(88,166,255,0.3);
+    transform: translateY(-3px);
+  }
+  .award-icon {
+    font-size: 28px;
+    flex-shrink: 0;
+    line-height: 1;
+  }
+  .award-name {
+    font-family: var(--font-head);
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 6px;
+  }
+  .award-event {
+    font-size: 12px;
+    font-family: var(--font-mono);
+    color: var(--blue);
+    margin-bottom: 8px;
+  }
+  .award-desc {
+    font-size: 13px;
+    color: var(--text-muted);
+    line-height: 1.6;
+  }
+
+  /* Skills */
+  #skills { background: var(--bg); }
+  .skills-wrap {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 32px;
+  }
+  .skill-group {}
+  .skill-group-label {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--blue);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .skill-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .skill-tag {
+    font-size: 12.5px;
+    font-family: var(--font-mono);
+    color: var(--text-muted);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 6px 14px;
+    border-radius: 6px;
+    transition: border-color 0.2s, color 0.2s;
+  }
+  .skill-tag:hover {
+    border-color: var(--blue);
+    color: var(--blue);
+  }
+
+  /* Publications */
+  #publications { background: var(--surface); }
+  .pub-list { display: flex; flex-direction: column; gap: 20px; }
+  .pub-item {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 24px 28px;
+    display: flex;
+    gap: 20px;
+    align-items: flex-start;
+    transition: border-color 0.3s;
+  }
+  .pub-item:hover { border-color: rgba(88,166,255,0.3); }
+  .pub-year {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--blue);
+    white-space: nowrap;
+    min-width: 50px;
+  }
+  .pub-title {
+    font-family: var(--font-head);
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--text);
+    margin-bottom: 6px;
+  }
+  .pub-venue {
+    font-size: 12px;
+    font-family: var(--font-mono);
+    color: var(--text-dim);
+  }
+
+  /* Education */
+  #education { background: var(--bg); }
+  .edu-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 24px;
+  }
+  .edu-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 28px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.3s, transform 0.3s;
+  }
+  .edu-card:hover {
+    border-color: rgba(88,166,255,0.4);
+    transform: translateY(-4px);
+  }
+  .edu-card::after {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--blue), transparent);
+  }
+  .edu-uni {
+    font-family: var(--font-head);
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 6px;
+  }
+  .edu-degree {
+    font-size: 14px;
+    color: var(--text-muted);
+    margin-bottom: 16px;
+    line-height: 1.5;
+  }
+  .edu-meta {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .edu-chip {
+    font-size: 11px;
+    font-family: var(--font-mono);
+    color: var(--text-dim);
+    background: var(--surface2);
+    padding: 4px 12px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+
+  /* Contact */
+  #contact { background: var(--surface); }
+  .contact-inner {
+    max-width: 600px;
+    margin: 0 auto;
+    text-align: center;
+  }
+  .contact-subtitle {
+    font-size: 15px;
+    color: var(--text-muted);
+    line-height: 1.8;
+    margin-bottom: 40px;
+  }
+  .contact-links {
+    display: flex;
+    gap: 16px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  .contact-link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 24px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text-muted);
+    text-decoration: none;
+    font-size: 13px;
+    font-family: var(--font-mono);
+    transition: border-color 0.2s, color 0.2s, transform 0.2s;
+  }
+  .contact-link:hover {
+    border-color: var(--blue);
+    color: var(--blue);
+    transform: translateY(-3px);
+  }
+  .contact-link-icon { font-size: 16px; }
+
+  /* Footer */
+  footer {
+    text-align: center;
+    padding: 32px;
+    font-size: 12px;
+    font-family: var(--font-mono);
+    color: var(--text-dim);
+    border-top: 1px solid var(--border);
+  }
+
+  @media (max-width: 768px) {
+    nav { padding: 0 24px; }
+    .nav-links { display: none; }
+    section { padding: 64px 6%; }
+    #hero { padding: 0 6%; }
+    .hero-stats { gap: 28px; flex-wrap: wrap; }
+    .exp-meta { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="hero-canvas"></canvas>
+
+<div id="root"></div>
+
+<script type="text/babel">
+const { useState, useEffect, useRef } = React;
+
+// ── Data ────────────────────────────────────────────────────────────────────
+
+const EXPERIENCE = [
+  {
+    org: "King's Lab, BRC — Rice University",
+    location: "Houston, Texas",
+    role: "Graduate Researcher",
+    date: "Jan 2026 – Present",
+    active: true,
+    bullets: [
+      "Investigating Focused Ultrasound (FUS) parameters to mechanically enhance T-cell activation and therapeutic potency.",
+      "Quantifying activation kinetics using flow cytometry to correlate acoustic pressure levels with biomarker upregulation."
+    ]
+  },
+  {
+    org: "CAR-T & Cell Therapy Centre, ACTREC — TMC",
+    location: "Mumbai, India",
+    role: "Research Trainee, Dr. Gaurav's Lab",
+    date: "Mar 2025 – May 2025",
+    active: false,
+    bullets: [
+      "Constructed new CAR models for CAR-T cell therapy engineering T cells to fight cancer, evolving from basic designs to advanced versions like SynNotch and drug-activated CARs for better efficacy and safety.",
+      "Validated microfluidic T-cell isolation platform using real patient-derived samples, demonstrating clinically relevant performance for cell-therapy quality control.",
+      "Presented Poster & Oral at ISCT-2025 (New Orleans) demonstrating clinically relevant cancer cell selectivity."
+    ]
+  },
+  {
+    org: "CSIR — Central Drug Research Institute (CDRI)",
+    location: "Lucknow, India",
+    role: "Research Trainee, Dr. Sachdeva's Lab",
+    date: "Sept 2023 – Dec 2024",
+    active: false,
+    bullets: [
+      "Purified recombinant proteins PP1Y1, PP1Y2, and HPV E6; used these biomarkers with gold nanoparticles to produce a Lateral Flow Assay model for cervical cancer detection.",
+      "Performed clinical-adjacent validation via patient Pap tests, radiology exposure, and hospital shadowing at King George's Medical University (KGMU)."
+    ]
+  },
+  {
+    org: "Million Sparks Foundation Centre",
+    location: "Noida, India",
+    role: "Summer Intern",
+    date: "Jun 2021 – Aug 2021",
+    active: false,
+    bullets: [
+      "Produced high-quality educational video content for grades 1–12 and designed interactive assignments for school teachers.",
+      "Gained insight into the EdTech field and helped school teachers improve their teaching methods."
+    ]
+  }
+];
+
+const PROJECTS = [
+  {
+    icon: "🔬",
+    title: "Continuous Flow Sensor for CAR-T Cells",
+    lab: "Dr. Krishnan's Lab",
+    period: "Jun 2021 – Apr 2025",
+    desc: "Built & patented a real-time microfluidic CAR-T detection, isolation, and purification platform. Integrated Micro-PIV and COMSOL-validated flow cytometry-on-chip. Collaboration with Dr. Albeena Nisar, ACTREC.",
+    patent: "IN 202111058598",
+    tags: ["Microfluidics", "CAR-T", "COMSOL", "Flow Cytometry"],
+    conferences: ["ISCT-2025", "SACT-2023"]
+  },
+  {
+    icon: "⚡",
+    title: "Label-Free Neuroblastoma & Stem Cell Purging Device",
+    lab: "Dr. Krishnan's Lab",
+    period: "Sep 2024 – Jun 2025",
+    desc: "Invented & patented a passive size-based + electrical force microfluidic device for high-purity neuroblastoma purging and stem-cell isolation. Validated using COMSOL multiphysics modeling.",
+    patent: "IN 202511059015",
+    tags: ["Microfluidics", "DEP", "COMSOL", "Cell Separation"],
+    conferences: ["SACT-2025"]
+  },
+  {
+    icon: "🧫",
+    title: "High-Throughput Microfluidic ELISA-on-Chip",
+    lab: "Dr. Krishnan's Lab",
+    period: "Jan 2023 – Aug 2024",
+    desc: "Enabled high-throughput parallel biomarker detection by inventing a 96-well multiplexed microfluidic immunosensing platform. Published platform theory in CRC Press (2023).",
+    patent: "IN 202411064538",
+    tags: ["ELISA", "Immunosensing", "Microfluidics", "Biomarker"],
+    conferences: []
+  },
+  {
+    icon: "👁",
+    title: "Microfluidic Ocular Model for Ophthalmic Drug Delivery",
+    lab: "B.E. Thesis Project",
+    period: "Jul 2022 – Dec 2022",
+    desc: "Designed and simulated a robust Eye-on-a-chip (EOC) device for ophthalmic drug delivery analysis. Developed a 3D microfluidics model to find dissolution rates for both hydrophobic and hydrophilic drugs.",
+    patent: null,
+    tags: ["Eye-on-a-Chip", "COMSOL", "Drug Delivery", "3D Modelling"],
+    conferences: []
+  },
+  {
+    icon: "🌊",
+    title: "Microfluidic Device for Microplastics Identification & Removal",
+    lab: "BITS Pilani",
+    period: "Sept 2021 – May 2022",
+    desc: "Developed an integrated microfluidic model for separating micro-plastics; simulated and validated multiple device profiles, confirming improved efficiency over existing separation models.",
+    patent: null,
+    tags: ["Microplastics", "COMSOL", "Separation", "Environmental"],
+    conferences: []
+  },
+  {
+    icon: "🩸",
+    title: "DEP Microfluidic Device for Blood Cell Separation",
+    lab: "BITS Pilani",
+    period: "Aug 2021 – Dec 2021",
+    desc: "Developed a dielectrophoretic microfluidic device for separating and isolating RBCs, WBCs, and platelets based on size and electrical properties. Simulated and tested using COMSOL Multiphysics.",
+    patent: null,
+    tags: ["DEP", "Blood Cells", "COMSOL", "Cell Separation"],
+    conferences: []
+  },
+  {
+    icon: "💧",
+    title: "Rapid Microfluidic Electrochemical Sensor for Metal Ions",
+    lab: "BITS Pilani",
+    period: "Sept 2021 – Dec 2021",
+    desc: "Developed a surface-modified gold electrode integrated into a microfluidic device for rapid detection of metal ions in water. Simulated various profiles using COMSOL Multiphysics.",
+    patent: null,
+    tags: ["Electrochemical", "Gold Electrode", "COMSOL", "Water Quality"],
+    conferences: []
+  }
+];
+
+const AWARDS = [
+  {
+    icon: "🥈",
+    name: "Runner-Up, Oral Presentation",
+    event: "SACT-2025 · Mar 2025",
+    desc: "Presented 'Enhancing Neuroblastoma Cell Purging with Passive Size-Based Separation in a Label-Free Electrical Force Device' at CIDCO Exhibition Centre, Navi Mumbai."
+  },
+  {
+    icon: "🏆",
+    name: "Runner-Up, Engineering Design Challenge",
+    event: "UQ Engineering Design Challenge 2021",
+    desc: "Recognized for innovative flood-resilience systems design for the Gorakhpur area, covering disaster risk reduction, hydraulics, and coastal engineering."
+  },
+  {
+    icon: "🎓",
+    name: "Merit-Cum-Need Scholarship",
+    event: "BITS Pilani · AY 2020–21 to 2022–23",
+    desc: "Awarded to top 12% of the 2019 batch — 25% tuition fee scholarship for three consecutive academic years."
+  }
+];
+
+const PRESENTATIONS = [
+  {
+    type: "Oral",
+    title: "A Multifunctional Microfluidic Device For Tailoring Analytical Assay Development For Multiproduct Cell Therapy Products",
+    conference: "ISCT 2025 — New Orleans",
+    date: "May 7–10, 2025",
+    org: "International Society for Cell & Gene Therapy"
+  },
+  {
+    type: "Oral",
+    title: "Enhancing Neuroblastoma Cell Purging with Passive Size-Based Separation in a Label-Free Electrical Force Device (1st Runner Up)",
+    conference: "SACT 2025 — Navi Mumbai",
+    date: "Mar 6–9, 2025",
+    org: "CAR-T & Cell Therapy Center, Tata Memorial Centre"
+  },
+  {
+    type: "Oral",
+    title: "Recent Advances in Microfluidics and Biochemical Engineering for CAR-T Cell Application",
+    conference: "5th National Students' Research Convention — IIT Kanpur",
+    date: "Mar 3–5, 2023",
+    org: "Gangwal School of Medical Sciences & Technology / ICMR"
+  },
+  {
+    type: "Poster",
+    title: "Advancing 3Rs Adoption: Bridging Global Gaps & Accelerating Cost-Effective Regulatory CGT Pathways In Asia Through 3D In Vitro Models",
+    conference: "ISCT 2025 — New Orleans",
+    date: "May 7–10, 2025",
+    org: "International Society for Cell & Gene Therapy"
+  },
+  {
+    type: "Poster",
+    title: "Design Of Continuous Flow Microfluidic Based Sensor For Analytical Characterization Of Cell Therapy Products",
+    conference: "SACT 2 — ACTREC, Navi Mumbai",
+    date: "Sep 29–30, 2023",
+    org: "CAR-T & Cell Therapy Center, Tata Memorial Centre"
+  }
+];
+
+const SKILLS = {
+  "Simulation & Software": ["COMSOL Multiphysics", "Aspen Plus", "MATLAB", "AutoCAD", "GraphPad Prism", "ImageJ", "ChemiDoc", "UI Designing", "Web Development"],
+  "Wet Lab Techniques": ["Cell Culture", "PCR & RT-PCR", "FPLC", "Western Blot", "Lateral Flow Assays", "Bacterial Culture", "Plasmid Extraction", "Restriction Digestion", "Ligation", "Gel Elution", "Immunohistochemistry (IHC)"],
+  "Device Fabrication": ["Soft Lithography (PDMS)", "Nanoparticle Synthesis", "Microfluidic Chip Design", "Paper Microfluidics", "Polymer Film Preparation"],
+  "Analytical Methods": ["Flow Cytometry", "Focused Ultrasound (FUS)", "Protein Purification", "Animal Handling (Rats & Mice)", "Patient Sample Collection", "Pap Test", "Radiology Exposure"]
+};
+
+const EXTRACURRICULARS = [
+  {
+    icon: "🎙",
+    role: "Organizing Committee",
+    org: "Virtual International Workshop on CAR-T Cells Research & Manufacturing",
+    period: "Sep 22–23, 2022",
+    desc: "Solely responsible for inviting speakers, managing registrations, designing posters/brochures, and coordinating speaker mementoes."
+  },
+  {
+    icon: "🤝",
+    role: "Core Member",
+    org: "Nirmaan Chapter, BITS Goa",
+    period: "Aug 2019 – Aug 2020",
+    desc: "Volunteered 2–3 times weekly to teach students living in slums in the 'Zari' community initiative."
+  },
+  {
+    icon: "🎬",
+    role: "Core Member",
+    org: "Film Making Club, BITS Goa",
+    period: "Aug 2019 – May 2022",
+    desc: "Managed, designed, and curated content for official social media accounts on Instagram and YouTube."
+  }
+];
+
+const PUBLICATIONS = [
+  {
+    year: "2023",
+    title: "Electrochemical Biosensors for Rare Cell Isolation",
+    venue: "CRC Press — Miniaturized Electrochemical Devices: Advanced Concepts, Fabrication and Applications · Aug 8, 2023",
+    authors: "Sarthak Singh, Dev Choudhary, Dr. Jegatha Nambi Krishnan"
+  }
+];
+
+// ── Scientific Particle Background ──────────────────────────────────────────
+
+function initCanvas() {
+  const canvas = document.getElementById('hero-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  let cells = [], droplets = [], channels = [], bonds = [];
+  let animId;
+  const BLUE = 'rgba(88,166,255,';
+  const TEAL = 'rgba(56,189,248,';
+
+  function resize() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    buildScene();
+  }
+
+  function buildScene() {
+    // T-cells / lymphocytes – irregular circles with surface spikes
+    cells = [];
+    const cellCount = Math.floor(canvas.width / 160);
+    for (let i = 0; i < cellCount; i++) {
+      cells.push({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        r: 18 + Math.random() * 14,
+        spikes: Math.floor(Math.random() * 6) + 8,
+        spikeLen: 5 + Math.random() * 6,
+        phase: Math.random() * Math.PI * 2,
+        vx: (Math.random() - 0.5) * 0.18,
+        vy: (Math.random() - 0.5) * 0.18,
+        alpha: 0.06 + Math.random() * 0.1,
+        rot: Math.random() * Math.PI * 2,
+        rotSpeed: (Math.random() - 0.5) * 0.003
+      });
+    }
+
+    // Microfluidic channels – horizontal bands across the viewport
+    channels = [];
+    const chCount = 3;
+    for (let i = 0; i < chCount; i++) {
+      const y = canvas.height * (0.2 + i * 0.3);
+      channels.push({ y, w: canvas.width, h: 22, alpha: 0.04 });
+    }
+
+    // Droplets flowing through channels
+    droplets = [];
+    channels.forEach(ch => {
+      for (let j = 0; j < 6; j++) {
+        droplets.push({
+          x: Math.random() * canvas.width,
+          y: ch.y + (Math.random() - 0.5) * 8,
+          r: 3 + Math.random() * 3,
+          speed: 0.4 + Math.random() * 0.6,
+          alpha: 0.15 + Math.random() * 0.2,
+          ch
+        });
+      }
+    });
+
+    // Molecular bond network – scattered nodes connected by lines
+    bonds = [];
+    const nodeCount = Math.floor((canvas.width * canvas.height) / 40000);
+    for (let i = 0; i < nodeCount; i++) {
+      bonds.push({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        r: 1.5 + Math.random() * 1.5,
+        vx: (Math.random() - 0.5) * 0.12,
+        vy: (Math.random() - 0.5) * 0.12,
+        alpha: 0.2 + Math.random() * 0.25
+      });
+    }
+  }
+
+  function drawCell(c) {
+    ctx.save();
+    ctx.translate(c.x, c.y);
+    ctx.rotate(c.rot);
+    // Cell body with slight wobble
+    ctx.beginPath();
+    const points = 32;
+    for (let i = 0; i <= points; i++) {
+      const angle = (i / points) * Math.PI * 2;
+      const wobble = 1 + 0.06 * Math.sin(angle * 3 + c.phase);
+      const rx = Math.cos(angle) * c.r * wobble;
+      const ry = Math.sin(angle) * c.r * wobble * 0.92;
+      i === 0 ? ctx.moveTo(rx, ry) : ctx.lineTo(rx, ry);
+    }
+    ctx.closePath();
+    ctx.strokeStyle = BLUE + (c.alpha * 1.5) + ')';
+    ctx.lineWidth = 0.8;
+    ctx.stroke();
+    // Inner nucleus
+    ctx.beginPath();
+    ctx.arc(0, 0, c.r * 0.38, 0, Math.PI * 2);
+    ctx.strokeStyle = TEAL + (c.alpha) + ')';
+    ctx.lineWidth = 0.6;
+    ctx.stroke();
+    // Surface receptor spikes
+    for (let s = 0; s < c.spikes; s++) {
+      const a = (s / c.spikes) * Math.PI * 2 + c.phase * 0.5;
+      const innerR = c.r * (1 + 0.04 * Math.sin(a * 2 + c.phase));
+      const outerR = innerR + c.spikeLen;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * innerR, Math.sin(a) * innerR);
+      ctx.lineTo(Math.cos(a) * outerR, Math.sin(a) * outerR);
+      // T-shaped receptor head
+      const perpA = a + Math.PI / 2;
+      const headX = Math.cos(a) * outerR;
+      const headY = Math.sin(a) * outerR;
+      ctx.moveTo(headX + Math.cos(perpA) * 2.5, headY + Math.sin(perpA) * 2.5);
+      ctx.lineTo(headX - Math.cos(perpA) * 2.5, headY - Math.sin(perpA) * 2.5);
+      ctx.strokeStyle = BLUE + (c.alpha * 1.8) + ')';
+      ctx.lineWidth = 0.7;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawChannels() {
+    channels.forEach(ch => {
+      // Channel walls
+      ctx.beginPath();
+      ctx.rect(0, ch.y - ch.h / 2, ch.w, ch.h);
+      ctx.fillStyle = BLUE + '0.025)';
+      ctx.fill();
+      ctx.strokeStyle = BLUE + '0.08)';
+      ctx.lineWidth = 0.5;
+      // top wall
+      ctx.beginPath();
+      ctx.moveTo(0, ch.y - ch.h / 2);
+      ctx.lineTo(ch.w, ch.y - ch.h / 2);
+      ctx.stroke();
+      // bottom wall
+      ctx.beginPath();
+      ctx.moveTo(0, ch.y + ch.h / 2);
+      ctx.lineTo(ch.w, ch.y + ch.h / 2);
+      ctx.stroke();
+      // center flow line (dashed)
+      ctx.setLineDash([6, 10]);
+      ctx.beginPath();
+      ctx.moveTo(0, ch.y);
+      ctx.lineTo(ch.w, ch.y);
+      ctx.strokeStyle = BLUE + '0.04)';
+      ctx.stroke();
+      ctx.setLineDash([]);
+    });
+  }
+
+  function drawDroplets() {
+    droplets.forEach(d => {
+      d.x += d.speed;
+      if (d.x > canvas.width + 10) d.x = -10;
+      // Elliptical droplet
+      ctx.save();
+      ctx.translate(d.x, d.y);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, d.r * 1.4, d.r, 0, 0, Math.PI * 2);
+      ctx.fillStyle = TEAL + (d.alpha * 0.6) + ')';
+      ctx.fill();
+      ctx.strokeStyle = TEAL + d.alpha + ')';
+      ctx.lineWidth = 0.6;
+      ctx.stroke();
+      ctx.restore();
+    });
+  }
+
+  function drawBonds() {
+    bonds.forEach(b => {
+      b.x += b.vx; b.y += b.vy;
+      if (b.x < 0) b.x = canvas.width;
+      if (b.x > canvas.width) b.x = 0;
+      if (b.y < 0) b.y = canvas.height;
+      if (b.y > canvas.height) b.y = 0;
+      // Node
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+      ctx.fillStyle = BLUE + b.alpha + ')';
+      ctx.fill();
+    });
+    // Bonds between close nodes
+    for (let i = 0; i < bonds.length; i++) {
+      for (let j = i + 1; j < bonds.length; j++) {
+        const dx = bonds[i].x - bonds[j].x;
+        const dy = bonds[i].y - bonds[j].y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < 90) {
+          ctx.beginPath();
+          ctx.moveTo(bonds[i].x, bonds[i].y);
+          ctx.lineTo(bonds[j].x, bonds[j].y);
+          ctx.strokeStyle = BLUE + (0.07 * (1 - dist / 90)) + ')';
+          ctx.lineWidth = 0.5;
+          ctx.stroke();
+        }
+      }
+    }
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    drawChannels();
+    drawDroplets();
+    cells.forEach(c => {
+      c.x += c.vx; c.y += c.vy; c.rot += c.rotSpeed;
+      c.phase += 0.012;
+      if (c.x < -40) c.x = canvas.width + 40;
+      if (c.x > canvas.width + 40) c.x = -40;
+      if (c.y < -40) c.y = canvas.height + 40;
+      if (c.y > canvas.height + 40) c.y = -40;
+      drawCell(c);
+    });
+    drawBonds();
+    animId = requestAnimationFrame(draw);
+  }
+
+  resize();
+  draw();
+  window.addEventListener('resize', () => { resize(); });
+}
+
+// ── Components ───────────────────────────────────────────────────────────────
+
+function useScrollReveal() {
+  useEffect(() => {
+    const els = document.querySelectorAll('.reveal');
+    const obs = new IntersectionObserver((entries) => {
+      entries.forEach((entry, i) => {
+        if (entry.isIntersecting) {
+          setTimeout(() => entry.target.classList.add('visible'), i * 60);
+          obs.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.1 });
+    els.forEach(el => obs.observe(el));
+    return () => obs.disconnect();
+  });
+}
+
+function Nav({ activeSection }) {
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const fn = () => setScrolled(window.scrollY > 40);
+    window.addEventListener('scroll', fn);
+    return () => window.removeEventListener('scroll', fn);
+  }, []);
+
+  const links = ['about', 'experience', 'projects', 'awards', 'skills', 'publications', 'presentations', 'contact'];
+
+  return (
+    <nav className={scrolled ? 'scrolled' : ''}>
+      <a className="nav-logo" href="#hero">Sarthak <span>Singh</span></a>
+      <ul className="nav-links">
+        {links.map(l => (
+          <li key={l}>
+            <a
+              href={`#${l}`}
+              className={activeSection === l ? 'active' : ''}
+            >{l}</a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
+function Hero() {
+  return (
+    <section id="hero">
+      <div className="hero-grid-lines" />
+      <div className="hero-glow" />
+      <div className="hero-content">
+        <div className="hero-label">Bioengineering Researcher</div>
+        <h1 className="hero-name">
+          Sarthak<br /><span className="accent">Singh</span>
+        </h1>
+        <p className="hero-title">
+          Microfluidics · Cell Therapy · Cancer Diagnostics
+        </p>
+        <p className="hero-desc">
+          Graduate researcher at Rice University engineering next-generation biomedical devices — from microfluidic CAR-T platforms to AuNP-based diagnostics. Three patents filed. One mission: translate bench science into clinical impact.
+        </p>
+        <div className="hero-cta">
+          <a href="#projects" className="btn-primary">View Projects</a>
+          <a href="#contact" className="btn-secondary">Get in Touch</a>
+        </div>
+        <div className="hero-stats">
+          <div className="stat-item">
+            <div className="stat-num">3</div>
+            <div className="stat-label">Patents Filed</div>
+          </div>
+          <div className="stat-item">
+            <div className="stat-num">5</div>
+            <div className="stat-label">Conferences</div>
+          </div>
+          <div className="stat-item">
+            <div className="stat-num">7+</div>
+            <div className="stat-label">Projects</div>
+          </div>
+          <div className="stat-item">
+            <div className="stat-num">3</div>
+            <div className="stat-label">Awards</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function About() {
+  return (
+    <section id="about" style={{background: 'var(--bg)'}}>
+      <div className="section-header reveal">
+        <div className="section-tag">01 — About</div>
+        <h2 className="section-title">Education & <span className="dim">Background</span></h2>
+      </div>
+      <div className="edu-grid">
+        {[
+          { uni: "Rice University", degree: "Master of Applied Bioengineering", location: "Houston, Texas", period: "Expected Dec 2026", type: "Graduate" },
+          { uni: "BITS Pilani — Goa Campus", degree: "B.E. Chemical Engineering", location: "Goa, India", period: "Mar 2023", type: "Undergraduate" }
+        ].map((e, i) => (
+          <div className={`edu-card reveal`} key={i} style={{ transitionDelay: `${i*0.1}s` }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 16 }}>
+              <div className="edu-uni">{e.uni}</div>
+              <span style={{ fontSize: 11, fontFamily: 'var(--font-mono)', color: 'var(--blue)', background: 'var(--blue-dim)', padding: '3px 10px', borderRadius: 20, border: '1px solid rgba(88,166,255,0.2)' }}>{e.type}</span>
+            </div>
+            <div className="edu-degree">{e.degree}</div>
+            <div className="edu-meta">
+              <span className="edu-chip">{e.location}</span>
+              <span className="edu-chip">{e.period}</span>
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function Experience() {
+  return (
+    <section id="experience">
+      <div className="section-header reveal">
+        <div className="section-tag">02 — Experience</div>
+        <h2 className="section-title">Research <span className="dim">Positions</span></h2>
+      </div>
+      <div className="exp-timeline">
+        {EXPERIENCE.map((e, i) => (
+          <div className={`exp-item reveal`} key={i} style={{ transitionDelay: `${i*0.12}s` }}>
+            <div className={`exp-dot ${e.active ? 'active' : ''}`} />
+            <div className="exp-meta">
+              <div>
+                <div className="exp-org">{e.org}</div>
+                <div className="exp-role">{e.role}</div>
+                <div className="exp-location">{e.location}</div>
+              </div>
+              <span className="exp-date">{e.date}</span>
+            </div>
+            <div className="exp-bullets">
+              {e.bullets.map((b, j) => (
+                <div className="exp-bullet" key={j}>{b}</div>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function ProjectCard({ p, i }) {
+  return (
+    <div className="project-card reveal" style={{ transitionDelay: `${i * 0.1}s` }}>
+      <div className="project-card-top">
+        <div className="project-icon">{p.icon}</div>
+        {p.patent
+          ? <span className="patent-badge">⚙ {p.patent}</span>
+          : <span style={{ fontSize: 10, fontFamily: 'var(--font-mono)', color: 'var(--text-dim)', background: 'var(--surface2)', border: '1px solid var(--border)', padding: '3px 10px', borderRadius: 20, letterSpacing: '0.08em' }}>Research</span>
+        }
+      </div>
+      <div className="project-title">{p.title}</div>
+      <div className="project-lab">{p.lab}</div>
+      <div className="project-desc">{p.desc}</div>
+      <div className="project-footer">
+        {p.tags.map((t, j) => <span className="project-tag" key={j}>{t}</span>)}
+        <span className="project-period">{p.period}</span>
+      </div>
+    </div>
+  );
+}
+
+function Projects() {
+  const patented = PROJECTS.filter(p => p.patent);
+  const other = PROJECTS.filter(p => !p.patent);
+
+  return (
+    <section id="projects">
+      <div className="section-header reveal">
+        <div className="section-tag">03 — Projects</div>
+        <h2 className="section-title">Research <span className="dim">& Inventions</span></h2>
+      </div>
+
+      {/* Patented sub-group */}
+      <div className="reveal" style={{ marginBottom: 40 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 24 }}>
+          <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: '#ffa657', letterSpacing: '0.15em', textTransform: 'uppercase' }}>Patented Inventions</span>
+          <span style={{ flex: 1, height: 1, background: 'linear-gradient(90deg, rgba(255,166,87,0.3), transparent)' }} />
+        </div>
+        <div className="projects-grid">
+          {patented.map((p, i) => <ProjectCard key={i} p={p} i={i} />)}
+        </div>
+      </div>
+
+      {/* Other projects sub-group */}
+      <div className="reveal">
+        <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 24 }}>
+          <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--blue)', letterSpacing: '0.15em', textTransform: 'uppercase' }}>Additional Projects</span>
+          <span style={{ flex: 1, height: 1, background: 'linear-gradient(90deg, rgba(88,166,255,0.3), transparent)' }} />
+        </div>
+        <div className="projects-grid">
+          {other.map((p, i) => <ProjectCard key={i} p={p} i={i} />)}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Awards() {
+  return (
+    <section id="awards">
+      <div className="section-header reveal">
+        <div className="section-tag">04 — Recognition</div>
+        <h2 className="section-title">Awards & <span className="dim">Honours</span></h2>
+      </div>
+      <div className="awards-grid">
+        {AWARDS.map((a, i) => (
+          <div className={`award-card reveal`} key={i} style={{ transitionDelay: `${i*0.1}s` }}>
+            <div className="award-icon">{a.icon}</div>
+            <div>
+              <div className="award-name">{a.name}</div>
+              <div className="award-event">{a.event}</div>
+              <div className="award-desc">{a.desc}</div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function Skills() {
+  return (
+    <section id="skills">
+      <div className="section-header reveal">
+        <div className="section-tag">05 — Skills</div>
+        <h2 className="section-title">Technical <span className="dim">Toolkit</span></h2>
+      </div>
+      <div className="skills-wrap">
+        {Object.entries(SKILLS).map(([group, tags], i) => (
+          <div className={`skill-group reveal`} key={i} style={{ transitionDelay: `${i*0.1}s` }}>
+            <div className="skill-group-label">{group}</div>
+            <div className="skill-tags">
+              {tags.map((t, j) => <span className="skill-tag" key={j}>{t}</span>)}
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function Publications() {
+  return (
+    <section id="publications">
+      <div className="section-header reveal">
+        <div className="section-tag">06 — Publications</div>
+        <h2 className="section-title">Published <span className="dim">Work</span></h2>
+      </div>
+      <div className="pub-list">
+        {PUBLICATIONS.map((p, i) => (
+          <div className={`pub-item reveal`} key={i}>
+            <div className="pub-year">{p.year}</div>
+            <div>
+              <div className="pub-title">{p.title}</div>
+              <div className="pub-venue">{p.venue}</div>
+              {p.authors && <div style={{fontSize:12,fontFamily:'var(--font-mono)',color:'var(--text-dim)',marginTop:6}}>{p.authors}</div>}
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function Presentations() {
+  const typeColor = { Oral: '#58a6ff', Poster: '#79c0ff' };
+  return (
+    <section id="presentations" style={{background:'var(--bg)'}}>
+      <div className="section-header reveal">
+        <div className="section-tag">07 — Conferences</div>
+        <h2 className="section-title">Presentations <span className="dim">& Talks</span></h2>
+      </div>
+      <div style={{display:'flex',flexDirection:'column',gap:16}}>
+        {PRESENTATIONS.map((p, i) => (
+          <div key={i} className="reveal pub-item" style={{transitionDelay:`${i*0.08}s`,alignItems:'flex-start'}}>
+            <div style={{minWidth:54,display:'flex',flexDirection:'column',gap:6,alignItems:'flex-start'}}>
+              <span style={{fontFamily:'var(--font-mono)',fontSize:10,color:typeColor[p.type],background:`rgba(88,166,255,0.1)`,border:`1px solid rgba(88,166,255,0.25)`,padding:'3px 8px',borderRadius:20,letterSpacing:'0.08em'}}>{p.type}</span>
+            </div>
+            <div>
+              <div className="pub-title">{p.title}</div>
+              <div className="pub-venue" style={{marginBottom:4}}>{p.conference} · {p.date}</div>
+              <div style={{fontSize:11,fontFamily:'var(--font-mono)',color:'var(--text-dim)'}}>{p.org}</div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function Extracurriculars() {
+  return (
+    <section id="extracurricular" style={{background:'var(--surface)'}}>
+      <div className="section-header reveal">
+        <div className="section-tag">08 — Beyond Research</div>
+        <h2 className="section-title">Extra <span className="dim">Curricular</span></h2>
+      </div>
+      <div className="awards-grid">
+        {EXTRACURRICULARS.map((e, i) => (
+          <div key={i} className={`award-card reveal`} style={{transitionDelay:`${i*0.1}s`}}>
+            <div className="award-icon">{e.icon}</div>
+            <div>
+              <div className="award-name">{e.role}</div>
+              <div className="award-event">{e.org}</div>
+              <div style={{fontSize:11,fontFamily:'var(--font-mono)',color:'var(--text-dim)',marginBottom:8}}>{e.period}</div>
+              <div className="award-desc">{e.desc}</div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function Contact() {
+  return (
+    <section id="contact">
+      <div className="contact-inner reveal">
+        <div className="section-tag" style={{ marginBottom: 16 }}>09 — Contact</div>
+        <h2 className="section-title" style={{ marginBottom: 20 }}>Let's <span className="dim">Connect</span></h2>
+        <p className="contact-subtitle">
+          Open to research collaborations, industry opportunities, and conversations at the intersection of engineering and medicine.
+        </p>
+        <div className="contact-links">
+          <a className="contact-link" href="mailto:singhsarthak1509@gmail.com">
+            <span className="contact-link-icon">✉</span>
+            singhsarthak1509@gmail.com
+          </a>
+          <a className="contact-link" href="https://linkedin.com/in/sarthsingh" target="_blank" rel="noopener noreferrer">
+            <span className="contact-link-icon">in</span>
+            linkedin.com/in/sarthsingh
+          </a>
+          
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function App() {
+  const [activeSection, setActiveSection] = useState('');
+  useScrollReveal();
+
+  useEffect(() => {
+    initCanvas();
+  }, []);
+
+  useEffect(() => {
+    const sections = document.querySelectorAll('section[id]');
+    const obs = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) setActiveSection(entry.target.id);
+      });
+    }, { threshold: 0.3 });
+    sections.forEach(s => obs.observe(s));
+    return () => obs.disconnect();
+  }, []);
+
+  return (
+    <>
+      <Nav activeSection={activeSection} />
+      <Hero />
+      <About />
+      <Experience />
+      <Projects />
+      <Awards />
+      <Skills />
+      <Publications />
+      <Presentations />
+      <Extracurriculars />
+      <Contact />
+      <footer>
+        Built with purpose · Sarthak Singh © 2026 · Rice University, Houston TX
+      </footer>
+    </>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
